@@ -8,6 +8,8 @@ const controls = Object.fromEntries(
 );
 const chart = document.getElementById("risk-chart");
 const analysis = document.querySelector(".analysis");
+const presets = [...document.querySelectorAll(".presets button")];
+let endYear = "";
 const percent = new Intl.NumberFormat("en-US", {
   style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1,
 });
@@ -25,22 +27,31 @@ function calculate(rows, sleeve, weight, confidence, lookback) {
   const previousMonthEnd = new Date(Date.parse(dates[0].slice(0, 7) + "-01") - 86400000).toISOString().slice(0, 10);
   const cumulative = [0];
   const drawdown = [0];
+  const benchmarkCumulative = [0];
+  const benchmarkDrawdown = [0];
   const valueAtRisk = [null];
   const sleeveReturns = [];
   let wealth = 1;
   let peak = 1;
+  let benchmarkWealth = 1;
+  let benchmarkPeak = 1;
   for (const row of rows) {
     const change = (1 - weight) * row.ACWI + weight * row[sleeve];
     wealth *= 1 + change;
     peak = Math.max(wealth, peak);
     cumulative.push(wealth - 1);
     drawdown.push(wealth / peak - 1);
+    benchmarkWealth *= 1 + row.ACWI;
+    benchmarkPeak = Math.max(benchmarkPeak, benchmarkWealth);
+    benchmarkCumulative.push(benchmarkWealth - 1);
+    benchmarkDrawdown.push(benchmarkWealth / benchmarkPeak - 1);
     sleeveReturns.push(change);
     if (sleeveReturns.length > lookback) sleeveReturns.shift();
     valueAtRisk.push(sleeveReturns.length === lookback
       ? Math.max(0, -quantile(sleeveReturns, 1 - confidence)) : null);
   }
-  return { dates: [previousMonthEnd, ...dates], cumulative, drawdown, valueAtRisk };
+  return { dates: [previousMonthEnd, ...dates], cumulative, drawdown, valueAtRisk,
+    benchmarkCumulative, benchmarkDrawdown };
 }
 
 function trace(name, values, dates, index, color, fillColor) {
@@ -67,7 +78,8 @@ function displayMonth(date) {
 }
 
 async function render(dataset) {
-  const rows = dataset.rows.filter(row => row.date >= `${controls.start.value}-01-01`);
+  const rows = dataset.rows.filter(row => row.date >= `${controls.start.value}-01-01`
+    && (!endYear || row.date <= `${endYear}-12-31`));
   const sleeve = controls.sleeve.value;
   const weight = Number(controls.weight.value) / 100;
   const confidence = Number(controls.confidence.value);
@@ -90,10 +102,14 @@ async function render(dataset) {
   setText("return-meta", `${rows.length} months · compounded`);
   setText("var-meta", `${Math.round(confidence * 100)}% confidence · ${lookback} months`);
   setText("chart-range", `${displayMonth(rows[0].date)} – ${displayMonth(rows.at(-1).date)}`);
+  for (const button of presets) {
+    const active = button.dataset.start === controls.start.value && (button.dataset.end || "") === endYear;
+    button.setAttribute("aria-pressed", String(active));
+  }
 
   const axisTime = {
     type: "date", domain: [0, 1], showgrid: false, fixedrange: true,
-    tickfont: { color: palette.ink, size: 11 }, tickformat: "%Y",
+    tickfont: { color: palette.ink, size: 11 }, tickformat: endYear ? "%b %y" : "%Y",
     nticks: chart.clientWidth < 500 ? 5 : 8,
     range: [result.dates[0], result.dates.at(-1)],
   };
@@ -113,8 +129,20 @@ async function render(dataset) {
       xanchor: "left", yanchor: "top", showarrow: false, font: { color: palette.navy, size: 13 },
     })),
   };
-  await Plotly.react(chart,
-    labels.map(([name, values, color, fill], index) => trace(name, values, result.dates, index + 1, color, fill)),
+  const series = labels.map(([name, values, color, fill], index) =>
+    trace(name, values, result.dates, index + 1, color, fill));
+  if (rows.length === lookback) {
+    series[1].mode = "markers";
+    series[1].marker = { color: palette.amber, size: 7 };
+    series[1].fill = "none";
+  }
+  for (const [values, axis] of [[result.benchmarkCumulative, 1], [result.benchmarkDrawdown, 3]]) {
+    const benchmark = trace("100% ACWI Benchmark", values, result.dates, axis, palette.ink);
+    benchmark.line.dash = "dash";
+    benchmark.fill = "none";
+    series.push(benchmark);
+  }
+  await Plotly.react(chart, series,
     layout, { responsive: true, displayModeBar: false, showTips: false }
   );
   analysis.setAttribute("aria-busy", "false");
@@ -128,10 +156,22 @@ async function start() {
     throw new Error("The chart library or market data is unavailable.");
   }
   let frame;
+  const queueRender = () => {
+    analysis.setAttribute("aria-busy", "true");
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => render(dataset).catch(showError));
+  };
   for (const control of Object.values(controls)) {
     control.addEventListener("input", () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => render(dataset).catch(showError));
+      if (control === controls.start) endYear = "";
+      queueRender();
+    });
+  }
+  for (const button of presets) {
+    button.addEventListener("click", () => {
+      controls.start.value = button.dataset.start;
+      endYear = button.dataset.end || "";
+      queueRender();
     });
   }
   await render(dataset);

@@ -24,6 +24,14 @@
       <aside class="panel controls" aria-labelledby="controls-title">
         <h2 id="controls-title">Portfolio settings</h2>
         <p class="baseline">Core holding <strong>Global equities · ACWI</strong></p>
+        <div class="field preset-field">
+          <h3 id="preset-label">Stress-test presets</h3>
+          <div class="presets" role="group" aria-labelledby="preset-label">
+            <button type="button" data-start="2009" aria-pressed="true">Full History 2009–2026</button>
+            <button type="button" data-start="2020" data-end="2020" aria-pressed="false">2020 COVID Shock</button>
+            <button type="button" data-start="2022" data-end="2022" aria-pressed="false">2022 Energy Crisis</button>
+          </div>
+        </div>
         <div class="field">
           <label for="sleeve">Satellite holding</label>
           <select id="sleeve">
@@ -47,6 +55,7 @@
             <option value="2012">2012</option>
             <option value="2016">2016</option>
             <option value="2020">2020</option>
+            <option value="2022">2022</option>
             <option value="2023">2023</option>
           </select>
         </div>
@@ -76,13 +85,14 @@
             <h2 id="chart-title">Return and risk over time</h2>
             <p id="chart-range">Loading market data…</p>
           </div>
+          <p class="benchmark-key"><span aria-hidden="true"></span>100% ACWI Benchmark</p>
           <p id="status" role="status" hidden></p>
           <div id="risk-chart" aria-label="Three aligned time series for cumulative return, rolling historical value at risk and drawdown"></div>
         </section>
       </section>
     </div>
     <footer class="notes">
-      <p><strong>Method.</strong> Monthly rebalancing to the selected weights. Returns compound from the start date. Historical one-month VaR is the positive loss at the selected lower-tail quantile, floored at zero. Drawdown measures the decline from the portfolio’s prior peak.</p>
+      <p><strong>Method.</strong> Monthly rebalancing to the selected weights. Portfolio and benchmark compound from the same starting point and measure drawdown from their own running peaks. Historical one-month VaR is the selected lower-tail loss, floored at zero. It starts once the selected lookback is filled.</p>
       <p><strong>Data.</strong> Month-end ETF returns from adjusted closes. <a href="https://finance.yahoo.com/quote/ACWI/history/">Yahoo Finance history</a></p>
     </footer>
   </main>
