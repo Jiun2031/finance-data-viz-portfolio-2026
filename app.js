@@ -22,7 +22,7 @@ function quantile(values, probability) {
   return sorted[low] + (sorted[Math.ceil(index)] - sorted[low]) * (index - low);
 }
 
-function calculate(rows, sleeve, weight, confidence, lookback) {
+function calculate(rows, sleeve, weight, confidence, lookback, priorRows) {
   const dates = rows.map(row => row.date);
   const previousMonthEnd = new Date(Date.parse(dates[0].slice(0, 7) + "-01") - 86400000).toISOString().slice(0, 10);
   const cumulative = [0];
@@ -30,13 +30,14 @@ function calculate(rows, sleeve, weight, confidence, lookback) {
   const benchmarkCumulative = [0];
   const benchmarkDrawdown = [0];
   const valueAtRisk = [null];
-  const sleeveReturns = [];
+  const portfolioReturn = row => (1 - weight) * row.ACWI + weight * row[sleeve];
+  const recentReturns = priorRows.map(portfolioReturn);
   let wealth = 1;
   let peak = 1;
   let benchmarkWealth = 1;
   let benchmarkPeak = 1;
   for (const row of rows) {
-    const change = (1 - weight) * row.ACWI + weight * row[sleeve];
+    const change = portfolioReturn(row);
     wealth *= 1 + change;
     peak = Math.max(wealth, peak);
     cumulative.push(wealth - 1);
@@ -45,10 +46,10 @@ function calculate(rows, sleeve, weight, confidence, lookback) {
     benchmarkPeak = Math.max(benchmarkPeak, benchmarkWealth);
     benchmarkCumulative.push(benchmarkWealth - 1);
     benchmarkDrawdown.push(benchmarkWealth / benchmarkPeak - 1);
-    sleeveReturns.push(change);
-    if (sleeveReturns.length > lookback) sleeveReturns.shift();
-    valueAtRisk.push(sleeveReturns.length === lookback
-      ? Math.max(0, -quantile(sleeveReturns, 1 - confidence)) : null);
+    recentReturns.push(change);
+    if (recentReturns.length > lookback) recentReturns.shift();
+    valueAtRisk.push(recentReturns.length === lookback
+      ? Math.max(0, -quantile(recentReturns, 1 - confidence)) : null);
   }
   return { dates: [previousMonthEnd, ...dates], cumulative, drawdown, valueAtRisk,
     benchmarkCumulative, benchmarkDrawdown };
@@ -83,9 +84,11 @@ async function render(dataset) {
   const sleeve = controls.sleeve.value;
   const weight = Number(controls.weight.value) / 100;
   const confidence = Number(controls.confidence.value);
-  controls.window.max = Math.min(48, rows.length);
+  controls.window.max = endYear ? 48 : Math.min(48, rows.length);
   const lookback = Number(controls.window.value);
-  const result = calculate(rows, sleeve, weight, confidence, lookback);
+  const priorRows = endYear
+    ? dataset.rows.filter(row => row.date < rows[0].date).slice(1 - lookback) : [];
+  const result = calculate(rows, sleeve, weight, confidence, lookback, priorRows);
   const labels = [
     ["Cumulative return", result.cumulative, palette.blue, "rgba(43,108,176,0.13)"],
     ["Monthly historical VaR", result.valueAtRisk, palette.amber, "rgba(217,119,6,0.14)"],
@@ -131,7 +134,7 @@ async function render(dataset) {
   };
   const series = labels.map(([name, values, color, fill], index) =>
     trace(name, values, result.dates, index + 1, color, fill));
-  if (rows.length === lookback) {
+  if (result.valueAtRisk.filter(value => value !== null).length === 1) {
     series[1].mode = "markers";
     series[1].marker = { color: palette.amber, size: 7 };
     series[1].fill = "none";

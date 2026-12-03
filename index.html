@@ -92,7 +92,7 @@
       </section>
     </div>
     <footer class="notes">
-      <p><strong>Method.</strong> Monthly rebalancing to the selected weights. Portfolio and benchmark compound from the same starting point and measure drawdown from their own running peaks. Historical one-month VaR is the selected lower-tail loss, floored at zero. It starts once the selected lookback is filled.</p>
+      <p><strong>Method.</strong> Monthly rebalancing. Portfolio and benchmark compound from the same starting point, with drawdown measured from each series’ own peak. Historical one-month VaR is the lower-tail loss, floored at zero. Shock presets use prior months to fill the initial VaR lookback.</p>
       <p><strong>Data.</strong> Month-end ETF returns from adjusted closes. <a href="https://finance.yahoo.com/quote/ACWI/history/">Yahoo Finance history</a></p>
     </footer>
   </main>
