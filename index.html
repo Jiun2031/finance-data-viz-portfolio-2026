@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Explore how clean energy, conventional energy and other assets change a global equity portfolio’s return and risk.">
-  <title>Climate Portfolio Lab</title>
+  <meta name="description" content="Explore how energy allocations change portfolio efficiency, tail risk and performance against ACWI.">
+  <title>Climate &amp; Energy Transition Portfolio Lab</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:,">
   <script defer src="vendor/plotly-basic.min.js"></script>
   <script defer src="app.js"></script>
 </head>
@@ -14,22 +15,21 @@
     <header class="masthead">
       <div>
         <p class="course">Data Analytics for Finance II</p>
-        <h1>Climate Portfolio Lab</h1>
-        <p class="intro">Explore how an allocation changes the return and risk of a global equity portfolio.</p>
+        <h1>Climate &amp; Energy Transition Portfolio Lab</h1>
+        <p class="intro">Explore an energy allocation against a global equity benchmark across market regimes.</p>
       </div>
-      <p class="frequency"><span>HISTORICAL DATA</span><strong>Monthly · USD</strong></p>
+      <p class="frequency" id="chart-range">Loading monthly data…</p>
     </header>
-
     <div class="dashboard">
       <aside class="panel controls" aria-labelledby="controls-title">
         <h2 id="controls-title">Portfolio settings</h2>
-        <p class="baseline">Core holding <strong>Global equities · ACWI</strong></p>
-        <div class="field preset-field">
-          <h3 id="preset-label">Stress-test presets</h3>
+        <div class="field">
+          <h3 id="preset-label">Market regime</h3>
           <div class="presets" role="group" aria-labelledby="preset-label">
-            <button type="button" data-start="2009" aria-pressed="true">Full History 2009–2026</button>
-            <button type="button" data-start="2020" data-end="2020" aria-pressed="false">2020 COVID Shock</button>
-            <button type="button" data-start="2022" data-end="2022" aria-pressed="false">2022 Energy Crisis</button>
+            <button type="button" data-start="2008-08" aria-pressed="true">All 2008–2026</button>
+            <button type="button" data-start="2015-12" data-end="2019-12" aria-pressed="false">2015 Paris Era</button>
+            <button type="button" data-start="2020-01" data-end="2020-12" aria-pressed="false">2020 COVID Shock</button>
+            <button type="button" data-start="2022-01" data-end="2022-12" aria-pressed="false">2022 Energy Crisis</button>
           </div>
         </div>
         <div class="field">
@@ -49,51 +49,45 @@
           <p id="core-share" class="field-note">65% allocated to ACWI</p>
         </div>
         <div class="field">
-          <label for="start">Start year</label>
-          <select id="start">
-            <option value="2009">2009</option>
-            <option value="2012">2012</option>
-            <option value="2016">2016</option>
-            <option value="2020">2020</option>
-            <option value="2022">2022</option>
-            <option value="2023">2023</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="confidence">VaR confidence</label>
+          <label for="confidence">Tail confidence</label>
           <select id="confidence">
             <option value="0.90">90%</option>
             <option value="0.95" selected>95%</option>
             <option value="0.99">99%</option>
           </select>
         </div>
-        <div class="field">
-          <div class="field-heading"><label for="window">VaR lookback</label><output for="window" id="window-value">24 months</output></div>
-          <input type="range" id="window" min="12" max="48" step="1" value="24">
-          <div class="range-ends" aria-hidden="true"><span>12 months</span><span id="window-max">48 months</span></div>
-        </div>
+        <p class="field-note">Select an asset in the constellation to change the satellite holding.</p>
       </aside>
 
       <section class="analysis" aria-label="Portfolio results" aria-busy="true">
+        <p id="status" role="status" hidden></p>
         <div class="stats" aria-live="polite">
-          <div class="metric metric-return"><h2>Cumulative return</h2><strong id="total-return">—</strong><span id="return-meta">Selected period</span></div>
-          <div class="metric metric-var"><h2>Latest monthly VaR</h2><strong id="latest-var">—</strong><span id="var-meta">Historical loss estimate</span></div>
-          <div class="metric metric-drawdown"><h2>Maximum drawdown</h2><strong id="max-drawdown">—</strong><span id="drawdown-meta">Deepest peak-to-trough decline</span></div>
+          <div class="metric metric-return"><h2>Cumulative return</h2><strong id="total-return">—</strong><span id="return-meta"></span></div>
+          <div class="metric metric-var"><h2>Historical VaR / CVaR</h2><strong id="tail-risk">—</strong><span id="var-meta"></span></div>
+          <div class="metric metric-drawdown"><h2>Maximum drawdown</h2><strong id="max-drawdown">—</strong><span>Monthly peak-to-trough decline</span></div>
         </div>
-        <section class="panel chart-panel" aria-labelledby="chart-title">
-          <div class="chart-heading">
-            <h2 id="chart-title">Return and risk over time</h2>
-            <p id="chart-range">Loading market data…</p>
-          </div>
-          <p class="benchmark-key"><span aria-hidden="true"></span>100% ACWI Benchmark</p>
-          <p id="status" role="status" hidden></p>
-          <div id="risk-chart" aria-label="Three aligned time series for cumulative return, rolling historical value at risk and drawdown"></div>
-        </section>
+        <div class="views">
+          <section class="panel chart-panel">
+            <h2>Efficient frontier &amp; asset constellation</h2>
+            <p>Bubble area reflects drawdown. Color shows Brent beta. Dashed rays show equal Sharpe ratios at a zero cash rate.</p>
+            <div class="plot" id="frontier" aria-label="Expected return against volatility for ETFs and simulated long-only allocations"></div>
+          </section>
+          <section class="panel chart-panel">
+            <h2>Monthly returns &amp; historical tail risk</h2>
+            <p id="tail-summary"></p>
+            <div class="plot" id="distribution" aria-label="Monthly return histogram with value at risk, conditional value at risk and worst observation"></div>
+          </section>
+          <section class="panel chart-panel performance">
+            <h2>Portfolio vs. 100% ACWI</h2>
+            <p>Blue shading shows outperformance. Amber shading shows underperformance.</p>
+            <div class="plot" id="performance" aria-label="Aligned cumulative return and underwater drawdown for the portfolio and ACWI"></div>
+          </section>
+        </div>
       </section>
     </div>
     <footer class="notes">
-      <p><strong>Method.</strong> Monthly rebalancing. Portfolio and benchmark compound from the same starting point, with drawdown measured from each series’ own peak. Historical one-month VaR is the lower-tail loss, floored at zero. Shock presets use prior months to fill the initial VaR lookback.</p>
-      <p><strong>Data.</strong> Month-end ETF returns from adjusted closes. <a href="https://finance.yahoo.com/quote/ACWI/history/">Yahoo Finance history</a></p>
+      <p><strong>Method.</strong> The portfolio rebalances monthly. The frontier uses long-only ETF weights on a 12.5-point grid and sample means and covariances. Means and volatility are annualized by 12 and √12 respectively. Brent beta is the slope on monthly percentage changes in Brent spot prices. Historical VaR uses an interpolated quantile. CVaR averages the worst fraction of months with fractional weight at the cutoff. Both are reported in loss units. All calculations use the selected regime.</p>
+      <p><strong>Data.</strong> <a href="https://finance.yahoo.com/quote/ACWI/history/">Yahoo Finance adjusted ETF closes</a> and <a href="https://fred.stlouisfed.org/series/MCOILBRENTEU">EIA monthly Brent spot prices via FRED</a>. Figures describe the observed sample.</p>
     </footer>
   </main>
 </body>
