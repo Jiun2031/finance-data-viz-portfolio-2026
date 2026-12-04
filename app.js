@@ -2,7 +2,11 @@
 
 const colors = { navy: "#1B365D", blue: "#2B6CB0", amber: "#D97706", red: "#DC2626", ink: "#2D3748" };
 const assets = ["ACWI", "ICLN", "XLE", "XLU", "GLD", "SPY"];
+const assetShapes = ["circle", "triangle-up", "square", "diamond", "triangle-down", "pentagon"];
+const assetGlyphs = ["●", "▲", "■", "◆", "▼", "⬟"];
 const byId = id => document.getElementById(id);
+const assetNames = Object.fromEntries([...byId("sleeve").options].map(option => [option.value, option.text]));
+const benchmarkName = assetNames.ACWI;
 const analysis = document.querySelector(".analysis");
 const presets = [...document.querySelectorAll(".presets button")];
 const percent = new Intl.NumberFormat("en-US", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -82,7 +86,7 @@ function drawFrontier(rows, portfolio) {
   const brentVariance = covariance(brent, brent);
   const beta = samples.map(sample => covariance(sample, brent) / brentVariance);
   const bound = Math.max(0.05, ...beta.map(Math.abs));
-  const xMax = Math.max(...points.map(p => p.x)) * 1.19;
+  const xMax = Math.max(...points.map(p => p.x)) * 1.10;
   const ys = points.map(p => p.y);
   const margin = (Math.max(...ys, 0) - Math.min(...ys, 0)) * 0.26;
   const yRange = [Math.min(...ys, 0) - margin, Math.max(...ys, 0) + margin];
@@ -98,16 +102,16 @@ function drawFrontier(rows, portfolio) {
       mode: "lines", line: { color: colors.navy, width: 2.5 },
       hovertemplate: "%{x:.1%} volatility<br>%{y:.1%} return<extra>Grid frontier</extra>" },
     { name: "ETFs", x: points.map(p => p.x), y: points.map(p => p.y),
-      mode: "markers+text", text: assets, textposition: ["bottom left", "top center", "top center",
-        "middle left", "bottom right", "top right"], customdata: points.map((p, i) => [p.asset, p.dd, beta[i]]),
-      marker: { size: points.map(p => Math.sqrt(p.dd) * 30), sizemin: 7, opacity: 0.97,
+      mode: "markers", text: assets.map(asset => assetNames[asset]),
+      customdata: points.map((p, i) => [p.asset, p.dd, beta[i]]),
+      marker: { symbol: assetShapes, size: points.map(p => Math.sqrt(p.dd) * 30), sizemin: 7, opacity: 0.97,
         color: beta, cmin: -bound, cmax: bound, showscale: true,
         colorbar: { title: { text: "Brent β", side: "right" }, thickness: 9, len: 0.66, tickformat: ".2f" },
         colorscale: [[0, colors.blue], [0.5, "#e4ebf3"], [1, colors.amber]],
         line: { color: colors.navy, width: 1 } },
       hovertemplate: "%{text}<br>%{y:.1%} return<br>%{x:.1%} volatility<br>%{customdata[1]:.1%} maximum drawdown<br>Brent β %{customdata[2]:.2f}<extra></extra>" },
     { name: "Live portfolio", x: [portfolio.x], y: [portfolio.y], mode: "markers",
-      marker: { symbol: "diamond", size: 14, color: colors.red, line: { color: "white", width: 1.4 } },
+      marker: { symbol: "star", size: 14, color: colors.red, line: { color: "white", width: 1.4 } },
       hovertemplate: "%{x:.1%} volatility<br>%{y:.1%} return<extra>Live portfolio</extra>" },
   ], layout({
     margin: { l: 62, r: 15, t: 14, b: 49 }, xaxis: { ...pctAxis, range: [0, xMax], title: { text: "Annualized volatility", standoff: 7, font: { size: 11 } } },
@@ -198,10 +202,10 @@ function drawPerformance(rows, portfolio, benchmark) {
   return Plotly.react("performance", [
     ...relativeAreas(dates, portfolio.cumulative, benchmark.cumulative),
     plotLine("Portfolio", dates, portfolio.cumulative, colors.blue),
-    plotLine("100% ACWI", dates, benchmark.cumulative, colors.ink, "dash"),
+    plotLine(benchmarkName, dates, benchmark.cumulative, colors.ink, "dash"),
     { ...plotLine("Portfolio drawdown", dates, portfolio.drawdown, colors.red, "solid", "2"),
       fill: "tozeroy", fillcolor: "rgba(220,38,38,.12)", showlegend: false },
-    { ...plotLine("ACWI drawdown", dates, benchmark.drawdown, colors.ink, "dash", "2"), showlegend: false },
+    { ...plotLine(`${benchmarkName} drawdown`, dates, benchmark.drawdown, colors.ink, "dash", "2"), showlegend: false },
   ], layout({
     showlegend: true, legend: { orientation: "h", y: 1.12, x: 0.99, xanchor: "right", font: { size: 11 } },
     margin: { l: 64, r: 22, t: 36, b: 29 }, hovermode: "x unified",
@@ -222,10 +226,13 @@ async function render(data, regime) {
   const portfolio = performance(changes);
   const benchmark = performance(rows.map(row => row.ACWI));
   const tail = historicalTail(changes, confidence);
+  for (const button of byId("asset-key").children) {
+    button.setAttribute("aria-pressed", String(button.value === sleeve));
+  }
   byId("weight-value").textContent = percent.format(weight);
-  byId("core-share").textContent = `${percent.format(1 - weight)} allocated to ACWI`;
+  byId("core-share").textContent = `${percent.format(1 - weight)} allocated to ${benchmarkName}`;
   byId("total-return").textContent = percent.format(portfolio.cumulative.at(-1));
-  byId("return-meta").textContent = `${percent.format(benchmark.cumulative.at(-1))} for 100% ACWI`;
+  byId("return-meta").textContent = `${percent.format(benchmark.cumulative.at(-1))} for ${benchmarkName}`;
   byId("tail-risk").textContent = `${percent.format(-tail.quantile)} / ${percent.format(-tail.expectedShortfall)}`;
   byId("max-drawdown").textContent = percent.format(portfolio.worst);
   byId("var-meta").textContent = `${Math.round(confidence * 100)}% confidence · ${rows.length} months`;
@@ -276,13 +283,24 @@ async function start() {
       refresh();
     });
   }
-  await refresh();
-  byId("frontier").on("plotly_click", event => {
-    const asset = event.points[0].customdata?.[0];
+  function selectAsset(asset) {
     if (!assets.includes(asset)) return;
     byId("sleeve").value = asset;
     refresh();
-  });
+  }
+  for (const [index, asset] of assets.entries()) {
+    const button = document.createElement("button");
+    const symbol = document.createElement("span");
+    button.type = "button";
+    button.value = asset;
+    symbol.textContent = assetGlyphs[index];
+    symbol.setAttribute("aria-hidden", "true");
+    button.append(symbol, assetNames[asset]);
+    button.addEventListener("click", () => selectAsset(asset));
+    byId("asset-key").append(button);
+  }
+  await refresh();
+  byId("frontier").on("plotly_click", event => selectAsset(event.points[0].customdata?.[0]));
 }
 
 start().catch(showError);

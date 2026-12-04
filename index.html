@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Explore how energy allocations change portfolio efficiency, tail risk and performance against ACWI.">
+  <meta name="description" content="Explore how energy allocations change portfolio efficiency, tail risk and performance against the Global Equities ETF (ACWI).">
   <title>Climate &amp; Energy Transition Portfolio Lab</title>
   <link rel="stylesheet" href="style.css">
   <link rel="icon" href="data:,">
@@ -35,19 +35,19 @@
         <div class="field">
           <label for="sleeve">Satellite holding</label>
           <select id="sleeve">
-            <option value="ACWI">ACWI · Global equities</option>
-            <option value="ICLN" selected>ICLN · Clean energy</option>
-            <option value="XLE">XLE · U.S. energy</option>
-            <option value="XLU">XLU · U.S. utilities</option>
-            <option value="GLD">GLD · Gold</option>
-            <option value="SPY">SPY · U.S. large caps</option>
+            <option value="ACWI">Global Equities ETF (ACWI)</option>
+            <option value="ICLN" selected>Global Clean Energy ETF (ICLN)</option>
+            <option value="XLE">U.S. Energy ETF (XLE)</option>
+            <option value="XLU">U.S. Utilities ETF (XLU)</option>
+            <option value="GLD">Gold ETF (GLD)</option>
+            <option value="SPY">S&P 500 ETF (SPY)</option>
           </select>
         </div>
         <div class="field">
           <div class="field-heading"><label for="weight">Satellite weight</label><output for="weight" id="weight-value">35%</output></div>
           <input type="range" id="weight" min="0" max="100" step="1" value="35">
           <div class="range-ends" aria-hidden="true"><span>0%</span><span>100%</span></div>
-          <p id="core-share" class="field-note">65% allocated to ACWI</p>
+          <p id="core-share" class="field-note">65% allocated to Global Equities ETF (ACWI)</p>
         </div>
         <div class="field">
           <label for="confidence">Tail confidence</label>
@@ -70,8 +70,9 @@
         <div class="views">
           <section class="panel chart-panel">
             <h2>Efficient frontier &amp; asset constellation</h2>
-            <p>Bubble area reflects drawdown. Color shows Brent beta. Dashed rays show equal Sharpe ratios at a zero cash rate.</p>
+            <p>Bubble area reflects drawdown. Color shows Brent beta. Shapes identify ETFs. Dashed rays show equal Sharpe ratios at a zero cash rate.</p>
             <div class="plot" id="frontier" aria-label="Expected return against volatility for ETFs and simulated long-only allocations"></div>
+            <div class="asset-key" id="asset-key" aria-label="Select an ETF"></div>
           </section>
           <section class="panel chart-panel">
             <h2>Monthly returns &amp; historical tail risk</h2>
@@ -79,9 +80,9 @@
             <div class="plot" id="distribution" aria-label="Monthly return histogram with value at risk, conditional value at risk and worst observation"></div>
           </section>
           <section class="panel chart-panel performance">
-            <h2>Portfolio vs. 100% ACWI</h2>
+            <h2>Portfolio vs. Global Equities ETF (ACWI)</h2>
             <p>Blue shading shows outperformance. Amber shading shows underperformance.</p>
-            <div class="plot" id="performance" aria-label="Aligned cumulative return and underwater drawdown for the portfolio and ACWI"></div>
+            <div class="plot" id="performance" aria-label="Aligned cumulative return and underwater drawdown for the portfolio and the Global Equities ETF (ACWI)"></div>
           </section>
         </div>
       </section>

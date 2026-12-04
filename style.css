@@ -105,3 +105,25 @@ h1 { font-size: clamp(2rem, 4.25vw, 3.55rem); }
   .frequency { text-align: left; }
   .controls { grid-template-columns: 1fr; }
 }
+
+.asset-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 4px 10px;
+}
+.asset-key button {
+  border: 1px solid #dae3ed;
+  border-radius: 4px;
+  background: white;
+  color: var(--navy);
+  padding: 4px 6px;
+  font: inherit;
+  font-size: .75rem;
+  cursor: pointer;
+}
+.asset-key button[aria-pressed="true"] {
+  background: #eaf2fb;
+  border-color: var(--blue);
+}
+.asset-key button span { margin-right: 4px; }
