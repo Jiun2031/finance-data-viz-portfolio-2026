@@ -125,7 +125,8 @@ function drawDistribution(rows, changes, tail) {
   const right = Math.max(...changes) + step / 3;
   const edges = [left, right, tail.quantile, tail.expectedShortfall];
   for (let edge = left + step; edge < right; edge += step) edges.push(edge);
-  const limits = [...new Set(edges)].sort((a, b) => a - b);
+  // Merge numerically equal edges, such as CVaR and the minimum in short windows.
+  const limits = edges.sort((a, b) => a - b).filter((edge, i) => !i || edge - edges[i - 1] > 1e-12);
   const bins = limits.slice(1).map((end, i) => {
     const start = limits[i];
     const width = end - start;
@@ -148,11 +149,13 @@ function drawDistribution(rows, changes, tail) {
     { type: "scatter", mode: "markers", x: [worst], y: [0], marker: { color: colors.red, size: 8 },
       hovertemplate: `${anchor}<br>%{x:.2%}<extra>Worst month</extra>` },
   ], layout({
+    margin: { l: 59, r: 24, t: 62, b: 48 },
     xaxis: { ...pctAxis, title: { text: "Monthly return", standoff: 7, font: { size: 11 } } }, yaxis: { ...axes, title: { text: "Probability density", standoff: 7, font: { size: 11 } }, range: [0, peak * 1.21] },
     shapes: [shade(left, tail.expectedShortfall, "rgba(220,38,38,.09)"),
       shade(tail.expectedShortfall, tail.quantile, "rgba(217,119,6,.13)"),
       shape(tail.expectedShortfall, colors.red), shape(tail.quantile, colors.amber)],
-    annotations: [{ x: worst, y: 0.02, yref: "paper", text: "Worst month", showarrow: true, ax: 41, ay: -28,
+    annotations: [{ x: worst, y: 1, yref: "paper", text: "Worst month", showarrow: true, ax: 12, ay: -36,
+      xanchor: "left", yanchor: "bottom",
       arrowcolor: colors.red, font: { color: colors.red, size: 11 } }],
   }), config);
 }
@@ -276,7 +279,7 @@ async function start() {
   await refresh();
   byId("frontier").on("plotly_click", event => {
     const asset = event.points[0].customdata?.[0];
-    if (!assets.includes(asset) || asset === "ACWI") return;
+    if (!assets.includes(asset)) return;
     byId("sleeve").value = asset;
     refresh();
   });
