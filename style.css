@@ -79,7 +79,7 @@ h1 { font-size: clamp(2rem, 4.25vw, 3.55rem); }
 .course { margin-bottom: 6px; }
 .intro { margin-top: 8px; }
 .frequency { font-size: .85rem; color: var(--navy); font-weight: 700; }
-.dashboard { grid-template-columns: 230px minmax(0, 1fr); gap: 17px; }
+.dashboard { grid-template-columns: 320px minmax(0, 1fr); gap: 17px; }
 .stats { gap: 12px; margin-bottom: 12px; }
 .metric { padding: 12px 14px; }
 .metric strong { font-size: clamp(1.3rem, 2.3vw, 2.05rem); }
@@ -92,7 +92,7 @@ h1 { font-size: clamp(2rem, 4.25vw, 3.55rem); }
 .performance { grid-column: 1 / -1; }
 .performance .plot { height: 232px; }
 .notes { padding-top: 12px; }
-@media (max-width: 940px) {
+@media (max-width: 1040px) {
   .dashboard { grid-template-columns: 1fr; }
   .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; align-items: start; }
   .controls > h2 { grid-column: 1 / -1; }
